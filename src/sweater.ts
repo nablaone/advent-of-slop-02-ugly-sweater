@@ -61,6 +61,8 @@ export interface Camo {
   layers: Layer[];
   pixel?: number; // quantize to blocks of this many stitches
   rib: number; // palette index for cuffs, hem and collar
+  ink?: Partial<Record<'W' | 'R', string>>; // motif colours that would vanish on this camo
+  panel?: { bg: string; fg: string }; // the quote panel, when cream does not work
 }
 
 export const CAMOS: Camo[] = [
@@ -131,8 +133,106 @@ export const CAMOS: Camo[] = [
       { color: 3, scale: 6, stretch: 1.8, threshold: 0.74 },
     ],
     rib: 3,
+    ink: { W: '#1f6b34' },
+    panel: { bg: '#2a3a2a', fg: '#f4efe2' },
+  },
+  {
+    id: 'multi',
+    name: 'Multi-terrain',
+    note: 'Multi-terrain style: six soft colours, made to work almost anywhere.',
+    palette: ['#a89c78', '#d2c6a2', '#7e7b53', '#8b6e4b', '#5c5e3e', '#3d392b'],
+    base: 0,
+    layers: [
+      { color: 2, scale: 18, stretch: 1.3, threshold: 0.52 },
+      { color: 3, scale: 12, stretch: 1.2, threshold: 0.6 },
+      { color: 4, scale: 9, stretch: 1.3, threshold: 0.63 },
+      { color: 1, scale: 5, threshold: 0.7 },
+      { color: 5, scale: 4, stretch: 1.5, threshold: 0.74 },
+    ],
+    rib: 5,
+  },
+  {
+    id: 'flecktarn',
+    name: 'Flecktarn',
+    note: 'Flecktarn style: thousands of little spots in five colours. Germany.',
+    palette: ['#8d9068', '#59683b', '#3c4a2b', '#6b4b2f', '#1f1f1a'],
+    base: 0,
+    layers: [
+      { color: 1, scale: 4.5, threshold: 0.54 },
+      { color: 2, scale: 3.5, threshold: 0.6 },
+      { color: 3, scale: 3, threshold: 0.64 },
+      { color: 4, scale: 2.5, threshold: 0.7 },
+    ],
+    rib: 2,
+  },
+  {
+    id: 'tiger',
+    name: 'Tiger stripe',
+    note: 'Tiger stripe style: long thin brush strokes. Vietnam war era.',
+    palette: ['#9a9a68', '#4c5a33', '#2e3a22', '#1b1a14'],
+    base: 0,
+    layers: [
+      { color: 1, scale: 9, stretch: 4, threshold: 0.52 },
+      { color: 2, scale: 6, stretch: 5, threshold: 0.6 },
+      { color: 3, scale: 5, stretch: 6, threshold: 0.66 },
+    ],
+    rib: 3,
+  },
+  {
+    id: 'desert',
+    name: 'Desert',
+    note: 'Three-colour desert style: sand, tan and brown. No snow expected.',
+    palette: ['#d8c8a2', '#b49b72', '#8b7457'],
+    base: 0,
+    layers: [
+      { color: 1, scale: 16, stretch: 2, threshold: 0.54 },
+      { color: 2, scale: 12, stretch: 2.2, threshold: 0.6 },
+    ],
+    rib: 2,
+  },
+  {
+    id: 'urban',
+    name: 'Urban',
+    note: 'Urban grey: for operations in shopping malls during the Christmas rush.',
+    palette: ['#bfc2c3', '#8a8e91', '#575b5e', '#2b2e30'],
+    base: 0,
+    layers: [
+      { color: 1, scale: 14, stretch: 1.6, threshold: 0.54 },
+      { color: 2, scale: 9, stretch: 1.8, threshold: 0.62 },
+      { color: 3, scale: 6, stretch: 2, threshold: 0.7 },
+    ],
+    pixel: 2,
+    rib: 3,
+  },
+  {
+    id: 'santa',
+    name: 'Santa',
+    note: "Santa's own pattern: red, white and coal black. Not NATO standard.",
+    palette: ['#b5172a', '#e9e3d6', '#7d0f1c', '#2a0d10'],
+    base: 0,
+    layers: [
+      { color: 2, scale: 15, stretch: 1.5, threshold: 0.55 },
+      { color: 1, scale: 10, stretch: 1.5, threshold: 0.63 },
+      { color: 3, scale: 6, stretch: 1.8, threshold: 0.71 },
+    ],
+    rib: 1,
+    ink: { R: '#1f6b34' },
   },
 ];
+
+function lerpHex(a: string, b: string, t: number): string {
+  if (t <= 0) return a;
+  if (t >= 1) return b;
+  const na = parseInt(a.slice(1), 16);
+  const nb = parseInt(b.slice(1), 16);
+  let out = 0;
+  for (const sh of [16, 8, 0]) {
+    const ca = (na >> sh) & 255;
+    const cb = (nb >> sh) & 255;
+    out |= Math.round(ca + (cb - ca) * t) << sh;
+  }
+  return `#${out.toString(16).padStart(6, '0')}`;
+}
 
 function camoColor(camo: Camo, x: number, y: number, seed: number): string {
   if (camo.pixel) {
@@ -196,7 +296,7 @@ const INK = {
   K: '#1b1a15',
   B: '#4a2c1a',
   E: '#1f6b34',
-} as Record<string, string> & { W: string; R: string; G: string; K: string; E: string };
+};
 
 const SNOWFLAKE = [
   '....W....',
@@ -279,7 +379,7 @@ function put(grid: Grid, x: number, y: number, color: string): void {
   if (row !== undefined && row[x] != null) row[x] = color;
 }
 
-function stamp(grid: Grid, sprite: string[], x0: number, y0: number, map: Record<string, string> = INK): void {
+function stamp(grid: Grid, sprite: string[], x0: number, y0: number, map: Record<string, string | undefined> = INK): void {
   sprite.forEach((row, dy) => {
     [...row].forEach((ch, dx) => {
       const color = map[ch];
@@ -320,7 +420,16 @@ export interface Knit {
 
 export const QUOTE = ['NOW I HAVE A', 'MACHINE GUN.', 'HO-HO-HO.'] as const;
 
-export function knit(camo: Camo, seed: number): Knit {
+// Knits camo `a` turning into camo `b`: at `t` = 0 it is all a, at 1 all b. In between, patches of b grow
+// inside a, and the two palettes drift towards each other.
+export function knit(a: Camo, b: Camo, t: number, seed: number): Knit {
+  const maskAt = (x: number, y: number): number => fbm(x / 16, y / 16, seed + 4242);
+  const masks: number[] = [];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (part(x, y) === 'body') masks.push(maskAt(x, y));
+  masks.sort((p, q) => p - q);
+  const cut = t <= 0 ? -1 : t >= 1 ? 2 : (masks[Math.floor(t * (masks.length - 1))] ?? 0.5);
+  const ribColor = lerpHex(a.palette[a.rib] ?? '#000', b.palette[b.rib] ?? '#000', t);
+
   const colors: Grid = [];
   const rib: boolean[][] = [];
   for (let y = 0; y < ROWS; y++) {
@@ -330,38 +439,45 @@ export function knit(camo: Camo, seed: number): Knit {
       const p = part(x, y);
       ribRow.push(p === 'rib');
       if (p === 'none') colorRow.push(null);
-      else if (p === 'rib') colorRow.push(camo.palette[camo.rib] ?? '#000');
-      else colorRow.push(camoColor(camo, x, y, seed));
+      else if (p === 'rib') colorRow.push(ribColor);
+      else {
+        const patch = Math.max(0, Math.min(1, (cut - maskAt(x, y)) / 0.05 + 0.5));
+        const w = 0.75 * patch + 0.25 * t;
+        const ca = w < 1 ? camoColor(a, x, y, seed) : '#000000';
+        const cb = w > 0 ? camoColor(b, x, y, seed) : '#000000';
+        colorRow.push(lerpHex(ca, cb, w));
+      }
     }
     colors.push(colorRow);
     rib.push(ribRow);
   }
   const isRib = (x: number, y: number): boolean => rib[y]?.[x] === true;
 
-  // red stripe in the hem ribbing
+  // motifs follow whichever camo is the bigger part
+  const main = t < 0.5 ? a : b;
+  const motif = { ...INK, ...main.ink };
+
+  // stripe in the hem ribbing
   for (let x = 0; x < COLS; x++) {
-    put(colors, x, 158, INK.R);
-    put(colors, x, 159, INK.R);
+    put(colors, x, 158, motif.R);
+    put(colors, x, 159, motif.R);
   }
 
-  // white motifs vanish on snow camo, so knit them green there
-  const motif = camo.id === 'winter' ? { ...INK, W: INK.E } : INK;
-
   // yoke: snowflakes between zigzags, across sleeves too
-  zigzag(colors, 26, INK.R);
+  zigzag(colors, 26, motif.R);
   zigzag(colors, 29, motif.W);
   for (let x = -2; x < COLS; x += 13) stamp(colors, SNOWFLAKE, x, 33, motif);
   zigzag(colors, 43, motif.W);
-  zigzag(colors, 46, INK.R);
+  zigzag(colors, 46, motif.R);
 
   // the quote, on a cream panel
-  const light = camo.id === 'winter' ? '#2a3a2a' : '#efe5cb';
-  const ink = camo.id === 'winter' ? INK.W : INK.K;
+  const light = main.panel?.bg ?? '#efe5cb';
+  const ink = main.panel?.fg ?? INK.K;
   for (let y = 62; y <= 101; y++) {
     for (let x = 37; x <= 112; x++) if (!isRib(x, y)) put(colors, x, y, light);
   }
-  zigzag(colors, 58, INK.R, 33, 117);
-  zigzag(colors, 103, INK.R, 33, 117);
+  zigzag(colors, 58, motif.R, 33, 117);
+  zigzag(colors, 103, motif.R, 33, 117);
   write(colors, QUOTE[0], 66, ink);
   write(colors, QUOTE[1], 77, ink);
   write(colors, QUOTE[2], 90, INK.R);
