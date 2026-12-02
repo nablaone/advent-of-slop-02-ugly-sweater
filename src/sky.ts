@@ -1,6 +1,6 @@
-// Santa flies across the sky behind the page. His sleigh is pulled by VPS boxes instead of reindeer.
+// Santa flies across the sky behind the page. His sleigh is pulled by FPV drones instead of reindeer.
 
-const PX = 3; // CSS pixels per sprite pixel, servers
+const PX = 4; // CSS pixels per sprite pixel, drones
 const SPX = 5; // the same for the sleigh: Santa is the boss
 
 const COLORS: Record<string, string> = {
@@ -29,8 +29,7 @@ const SLEIGH = [
   '.......................G',
 ];
 
-const SERVER_W = 18;
-const SERVER_H = 10;
+const DRONE_W = 18;
 
 function sprite(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, px: number): void {
   rows.forEach((row, dy) => {
@@ -43,39 +42,46 @@ function sprite(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: num
   });
 }
 
-// A 1U box with antlers, blinking LEDs and a "VPS" label. The lead box has a red nose LED.
-function server(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, i: number, lead: boolean): void {
+// An FPV quad, side view, nose tilted down as it races forward. It wears antlers; the lead one has a red nose LED.
+function drone(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, i: number, lead: boolean): void {
+  ctx.save();
+  ctx.translate(x + (DRONE_W * PX) / 2, y + 4 * PX);
+  ctx.rotate(0.16 + Math.sin(t * 2.3 + i) * 0.05);
+  ctx.translate((-DRONE_W * PX) / 2, -4 * PX);
   const p = (dx: number, dy: number, w: number, h: number, c: string): void => {
     ctx.fillStyle = c;
-    ctx.fillRect(Math.round(x + dx * PX), Math.round(y + dy * PX), w * PX, h * PX);
+    ctx.fillRect(dx * PX, dy * PX, w * PX, h * PX);
   };
   // antlers
-  p(4, -4, 1, 4, '#7a5233');
-  p(2, -4, 2, 1, '#7a5233');
-  p(3, -6, 1, 2, '#7a5233');
-  p(7, -3, 1, 3, '#7a5233');
-  p(8, -4, 1, 1, '#7a5233');
-  // box
-  p(0, 0, SERVER_W, SERVER_H, '#2b2e30');
-  p(1, 1, SERVER_W - 2, SERVER_H - 2, '#8a8e91');
-  p(1, 4, SERVER_W - 2, 1, '#575b5e');
-  // LEDs blink at their own pace
-  const on = (k: number): boolean => Math.sin(t * (3 + k + i) + k * 2.1 + i) > -0.2;
-  p(2, 2, 1, 1, on(0) ? '#4cff6a' : '#1d5a26');
-  p(4, 2, 1, 1, on(1) ? '#ffcf3a' : '#5a4a1d');
-  p(2, 6, 1, 1, on(2) ? '#4cff6a' : '#1d5a26');
-  p(4, 6, 1, 1, on(3) ? '#4cff6a' : '#1d5a26');
-  // nose
-  if (lead) p(SERVER_W, 3, 2, 2, Math.sin(t * 6) > 0 ? '#ff2a3d' : '#8b0f1d');
-  // legs, running in the air
-  const step = Math.sin(t * 10 + i) > 0 ? 1 : 0;
-  p(3 + step, SERVER_H, 1, 2, '#2b2e30');
-  p(13 - step, SERVER_H, 1, 2, '#2b2e30');
-  // label
-  ctx.fillStyle = '#f4efe2';
-  ctx.font = `bold ${PX * 4}px 'Courier New', monospace`;
-  ctx.textBaseline = 'middle';
-  ctx.fillText('VPS', x + 7 * PX, y + 2.6 * PX);
+  p(8, -3, 1, 3, '#7a5233');
+  p(7, -4, 1, 1, '#7a5233');
+  p(9, -5, 1, 2, '#7a5233');
+  p(11, -2, 1, 2, '#7a5233');
+  p(12, -3, 1, 1, '#7a5233');
+  // video antenna, at the back
+  p(3, -2, 1, 4, '#2b2e30');
+  p(3, -3, 1, 1, '#c3172a');
+  // props: a flicker of blur over each motor
+  const spin = (k: number): number => 5 + Math.round(Math.sin(t * 47 + k * 1.7 + i) * 1.5);
+  ctx.globalAlpha *= 0.55;
+  p(2.5 - spin(0) / 2 + 1, 0, spin(0), 1, '#d9dde0');
+  p(14.5 - spin(1) / 2 + 1, 0, spin(1), 1, '#d9dde0');
+  ctx.globalAlpha /= 0.55;
+  // motors and arms
+  p(2, 1, 3, 2, '#3a3d40');
+  p(13, 1, 3, 2, '#3a3d40');
+  p(1, 3, 17, 1, '#5a6066');
+  // battery on top, frame, camera at the front
+  p(6, 0, 6, 2, '#2f5fc4');
+  p(6, 1, 6, 0.4, '#1b1a15');
+  p(5, 2, 9, 3, '#4a4f55');
+  p(14, 3, 2, 2, '#2b2e30');
+  p(15.5, 3.5, 0.8, 0.8, '#7fd3ff');
+  // arming LEDs under the frame
+  p(7, 5, 1, 1, Math.sin(t * 5 + i) > 0 ? '#4cff6a' : '#1d5a26');
+  p(10, 5, 1, 1, Math.sin(t * 5 + i + 2) > 0 ? '#4cff6a' : '#1d5a26');
+  if (lead) p(16.5, 4.5, 1.5, 1.5, Math.sin(t * 6) > 0 ? '#ff2a3d' : '#8b0f1d');
+  ctx.restore();
 }
 
 interface Spark {
@@ -109,7 +115,7 @@ export function startSky(): void {
   window.addEventListener('resize', resize);
 
   const team = 4;
-  const gap = (SERVER_W + 8) * PX;
+  const gap = (DRONE_W + 8) * PX;
   const sleighW = SLEIGH[0]!.length * SPX;
   const span = sleighW + 30 + team * gap; // whole convoy, sleigh at the back
   const duration = 22; // seconds per pass
@@ -139,18 +145,18 @@ export function startSky(): void {
       y: y(-4, -0.5 - i * 0.45),
     }));
 
-    // reins: sleigh to the first box, then box to box
+    // reins: sleigh to the first drone, then drone to drone
     ctx.strokeStyle = '#e2b33c';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(x0 + sleighW - 2 * SPX, sleighY + 6 * SPX);
     for (const s of lead) {
-      ctx.lineTo(s.x, s.y + 5 * PX);
-      ctx.moveTo(s.x + SERVER_W * PX, s.y + 5 * PX);
+      ctx.lineTo(s.x, s.y + 4 * PX);
+      ctx.moveTo(s.x + DRONE_W * PX, s.y + 4 * PX);
     }
     ctx.stroke();
 
-    lead.forEach((s, i) => server(ctx, s.x, s.y, t, i, i === team - 1));
+    lead.forEach((s, i) => drone(ctx, s.x, s.y, t, i, i === team - 1));
     sprite(ctx, SLEIGH, x0, sleighY, SPX);
 
     // magic dust behind the sleigh
