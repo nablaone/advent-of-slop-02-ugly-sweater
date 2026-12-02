@@ -80,6 +80,23 @@ const LINES = {
     'Look. Santa. Flying without a permit again.',
     'Red light on the front drone. They call him Rudolph. I call him "low battery".',
   ],
+  // the uncomfortable questions, every family has them
+  nag: [
+    'So. When are you getting married?',
+    'Nice sweater. Who will knit for you when I am gone? A wife? A husband? Anybody?',
+    'Your cousin has two children already. Just saying.',
+    'When do I get great-grandchildren? I am not getting younger. Look at me.',
+    'You are so thin. Are they paying you at that job?',
+    'Still renting? At your age your grandfather built a house. With his hands.',
+    'What do you even do for work? Computers? Explain again. Slowly.',
+    'You are single because of this sweater. I am sure.',
+    'Do you call your mother? Call your mother.',
+    'Your sister brought someone home for Christmas. Where is yours?',
+    'Thirty minutes on a sweater website. This is why no grandchildren.',
+    'When will you get a real job? With a pension?',
+    'You look tired. You go to bed late. Alone, I suppose.',
+    'Are you eating? You are not eating. Eat.',
+  ],
   poke: ['Do not poke babushka.', 'I am busy. Counting stitches. One. Two. You made me lose count.', 'Yes? You want tea or you want trouble?'],
   idle: [
     'You are still here. Good. Nobody visits.',
@@ -129,6 +146,13 @@ export function startBabushka(): Babushka {
   let hideAt = 0;
   let lastSaid = 0;
   let idleTimer = 0;
+  let nagTimer = 0;
+
+  // sometimes, after she comments, comes the question nobody wanted
+  const maybeNag = (text: string, chance: number): void => {
+    window.clearTimeout(nagTimer);
+    if (Math.random() < chance) nagTimer = window.setTimeout(() => say(pick(LINES.nag)), 3500 + text.length * 45);
+  };
 
   const say = (text: string, force = true): void => {
     // she does not interrupt herself for small things
@@ -146,30 +170,41 @@ export function startBabushka(): Babushka {
     }, 28);
     hideAt = window.setTimeout(() => bubble.classList.remove('open'), 4500 + text.length * 45);
     window.clearTimeout(idleTimer);
-    idleTimer = window.setTimeout(() => say(pick(LINES.idle)), 40000);
+    // when it is quiet, she has questions
+    idleTimer = window.setTimeout(() => say(pick(Math.random() < 0.7 ? LINES.nag : LINES.idle)), 25000);
   };
 
-  canvas.addEventListener('click', () => say(pick(LINES.poke)));
+  canvas.addEventListener('click', () => {
+    const line = pick(LINES.poke);
+    say(line);
+    maybeNag(line, 0.8);
+  });
+
+  // say a comment, then perhaps follow up with a nag
+  const comment = (text: string): void => {
+    say(text);
+    maybeNag(text, 0.35);
+  };
 
   return {
-    hello: () => say(pick(LINES.hello)),
+    hello: () => comment(pick(LINES.hello)),
     camo: (a, b, mix, changed) => {
       const fill = (s: string): string => s.replaceAll('{a}', a.name).replaceAll('{b}', b.name);
       if (changed !== 'mix') {
         const c = changed === 'a' ? a : b;
-        if (a.id === b.id) say(pick(LINES.same));
-        else say(pick(LINES.camo[c.id] ?? LINES.pure));
+        if (a.id === b.id) comment(pick(LINES.same));
+        else comment(pick(LINES.camo[c.id] ?? LINES.pure));
         return;
       }
-      if (a.id === b.id) say(pick(LINES.same));
-      else if (mix === 0) say(fill(pick(LINES.pure)));
-      else if (mix === 100) say(pick(LINES.pure).replaceAll('{a}', b.name));
-      else if (mix >= 40 && mix <= 60) say(pick(LINES.mixEven));
-      else if (mix < 40) say(fill(pick(LINES.mixSome)));
-      else say(fill(pick(LINES.mixMost)));
+      if (a.id === b.id) comment(pick(LINES.same));
+      else if (mix === 0) comment(fill(pick(LINES.pure)));
+      else if (mix === 100) comment(pick(LINES.pure).replaceAll('{a}', b.name));
+      else if (mix >= 40 && mix <= 60) comment(pick(LINES.mixEven));
+      else if (mix < 40) comment(fill(pick(LINES.mixSome)));
+      else comment(fill(pick(LINES.mixMost)));
     },
-    reknit: () => say(pick(LINES.reknit)),
-    save: () => say(pick(LINES.save)),
+    reknit: () => comment(pick(LINES.reknit)),
+    save: () => comment(pick(LINES.save)),
     santa: () => say(pick(LINES.santa), false),
   };
 }
