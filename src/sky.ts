@@ -92,7 +92,7 @@ interface Spark {
   vy: number;
 }
 
-export function startSky(): void {
+export function startSky(onPass: () => void = () => {}): void {
   const canvas = document.createElement('canvas');
   canvas.className = 'sky';
   canvas.setAttribute('aria-hidden', 'true');
@@ -129,6 +129,7 @@ export function startSky(): void {
     const t = ms / 1000;
     const cycle = (ms - start) / 1000 / duration + 0.12; // first pass starts with the convoy already in view
     if (Math.floor(cycle) !== pass) {
+      if (pass >= 0) window.setTimeout(onPass, 5000); // when the convoy is well in view
       pass = Math.floor(cycle);
       altitude = 0.08 + Math.random() * 0.3;
     }

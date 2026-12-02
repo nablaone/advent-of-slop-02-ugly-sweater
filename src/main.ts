@@ -1,4 +1,5 @@
 import './style.css';
+import { startBabushka } from './babushka';
 import { startSky } from './sky';
 import { CAMOS, COLS, ROWS, STITCH_H, STITCH_W, draw, knit, type Camo } from './sweater';
 
@@ -91,22 +92,28 @@ function render(): void {
 selA.addEventListener('change', () => {
   a = byId(selA.value) ?? a;
   render();
+  babushka.camo(a, b, mix, 'a');
 });
 selB.addEventListener('change', () => {
   b = byId(selB.value) ?? b;
   render();
+  babushka.camo(a, b, mix, 'b');
 });
 slider.addEventListener('input', () => {
   mix = Number(slider.value);
   render();
 });
+// she comments when you let go, not on every step of the drag
+slider.addEventListener('change', () => babushka.camo(a, b, mix, 'mix'));
 
 $('#reknit').addEventListener('click', () => {
   seed = 1 + Math.floor(Math.random() * 99999);
   render();
+  babushka.reknit();
 });
 
 $('#save').addEventListener('click', () => {
+  babushka.save();
   canvas.toBlob((blob) => {
     if (!blob) return;
     const link = document.createElement('a');
@@ -117,5 +124,7 @@ $('#save').addEventListener('click', () => {
   });
 });
 
+const babushka = startBabushka();
 render();
-startSky();
+startSky(() => babushka.santa());
+window.setTimeout(() => babushka.hello(), 1200);
