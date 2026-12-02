@@ -1,4 +1,5 @@
 import './style.css';
+import { startSky } from './sky';
 import { CAMOS, COLS, ROWS, STITCH_H, STITCH_W, draw, knit, type Camo } from './sweater';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -117,3 +118,4 @@ $('#save').addEventListener('click', () => {
 });
 
 render();
+startSky();
