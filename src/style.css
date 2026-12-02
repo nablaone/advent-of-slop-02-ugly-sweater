@@ -1,0 +1,131 @@
+:root {
+  --bg: #12180f;
+  --fg: #efe5cb;
+  --muted: #a9a48a;
+  --red: #c3172a;
+  --gold: #e2b33c;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(2px 2px at 20px 30px, #fff8 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 90px 120px, #fff6 50%, transparent 51%),
+    radial-gradient(2px 2px at 160px 60px, #fff5 50%, transparent 51%),
+    radial-gradient(1px 1px at 60px 170px, #fff7 50%, transparent 51%),
+    var(--bg);
+  background-size: 200px 200px;
+  animation: snow 18s linear infinite;
+  color: var(--fg);
+  font: 16px/1.4 'Courier New', ui-monospace, monospace;
+}
+
+@keyframes snow {
+  to {
+    background-position: 40px 200px, -30px 200px, 20px 200px, -10px 200px, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    animation: none;
+  }
+}
+
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2.5rem 16px 2rem;
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 6vw, 2.8rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow: 3px 3px 0 var(--red);
+}
+
+.sub {
+  margin: 0.4rem 0 1.2rem;
+  color: var(--muted);
+}
+
+.camos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+button {
+  font: inherit;
+  font-weight: 700;
+  color: var(--fg);
+  background: #2a3220;
+  border: 2px solid #4b5638;
+  border-radius: 4px;
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--gold);
+}
+
+button[aria-pressed='true'] {
+  background: var(--red);
+  border-color: var(--gold);
+}
+
+.swatch {
+  display: inline-flex;
+  margin-right: 0.45rem;
+  vertical-align: -2px;
+}
+
+.swatch i {
+  width: 8px;
+  height: 14px;
+}
+
+figure {
+  margin: 1.2rem 0 0;
+}
+
+canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  min-height: 1.3em;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+#reknit {
+  background: #4b5638;
+}
+
+footer {
+  margin-top: 2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
