@@ -38,13 +38,13 @@ body {
   }
 }
 
-/* Santa's flight path, behind the page */
+/* Santa's flight path: in front of the page, so the sweater never hides him, but clicks go through */
 .sky {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
+  z-index: 2;
   pointer-events: none;
 }
 
